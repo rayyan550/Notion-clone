@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes App</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00a82d">
+    <link rel="icon" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: #f7f7f7;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: #fff;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 10;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+            }
+
+            .main-content {
+                position: fixed;
+                top: 0;
+                left: 100%;
+                width: 100%;
+                height: 100vh;
+                z-index: 20;
+                transition: left 0.3s ease;
+            }
+
+            .main-content.active {
+                left: 0;
+            }
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .new-note-btn {
+            width: 100%;
+            padding: 12px 20px;
+            background: #00a82d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .new-note-btn:hover {
+            background: #008c26;
+        }
+
+        .search-box {
+            margin-top: 12px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 12px 10px 36px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #00a82d;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        .notebooks-section {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .notebook-item {
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+            transition: background 0.2s;
+            position: relative;
+        }
+
+        /* no text selection on double-click, so no selection popup */
+        .notebook-item,
+        #confirmModal {
+            user-select: none;
+        }
+
+        .notebook-item:hover {
+            background: #f5f5f5;
+        }
+
+        .notebook-item.active {
+            background: #e8f5e9;
+            color: #00a82d;
+        }
+
+        .notebook-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .notebook-name {
+            flex: 1;
+        }
+
+        .notebook-delete {
+            color: #f44336;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 0 8px;
+            cursor: pointer;
+        }
+
+        .notebook-item.protected .notebook-delete {
+            display: none;
+        }
+
+        .notes-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .note-item {
+            padding: 16px;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .note-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transform: translateY(-1px);
+        }
+
+        .note-item.active {
+            border-color: #00a82d;
+            background: #f9fef9;
+        }
+
+        .note-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .note-preview {
+            font-size: 13px;
+            color: #666;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-bottom: 6px;
+        }
+
+        .note-meta {
+            font-size: 11px;
+            color: #999;
+            display: flex;
+            gap: 12px;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+        }
+
+        .back-btn {
+            display: none;
+            padding: 12px 20px;
+            background: #f5f5f5;
+            border: none;
+            border-bottom: 1px solid #e0e0e0;
+            cursor: pointer;
+            font-size: 16px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .back-btn:hover {
+            background: #ececec;
+        }
+
+        @media (max-width: 768px) {
+            .back-btn {
+                display: block;
+            }
+        }
+
+        .editor-toolbar {
+            padding: 16px 24px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-btn {
+            padding: 8px 12px;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .toolbar-btn:hover {
+            background: #f5f5f5;
+            border-color: #00a82d;
+        }
+
+        .toolbar-btn.active {
+            background: #e8f5e9;
+            border-color: #00a82d;
+            color: #00a82d;
+        }
+
+        .toolbar-separator {
+            width: 1px;
+            background: #e0e0e0;
+            margin: 0 4px;
+        }
+
+        .editor-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .note-title-input {
+            width: 100%;
+            font-size: 32px;
+            font-weight: 700;
+            border: none;
+            outline: none;
+            margin-bottom: 16px;
+            padding: 8px 0;
+        }
+
+        .note-title-input::placeholder {
+            color: #ccc;
+        }
+
+        .note-tags {
+            display: contents;
+        }
+
+        .tag {
+            padding: 4px 12px;
+            background: #e8f5e9;
+            color: #00a82d;
+            border-radius: 16px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tag-remove {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .tag-picker {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .tag-control {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: text;
+        }
+
+        .tag-control:focus-within {
+            border-color: #00a82d;
+        }
+
+        .tag-remove {
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+        }
+
+        .tag-search {
+            flex: 1;
+            min-width: 140px;
+            border: none;
+            outline: none;
+            font-size: 13px;
+            padding: 4px;
+        }
+
+        .tag-options {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 30;
+            display: none;
+        }
+
+        .tag-options.open {
+            display: block;
+        }
+
+        .tag-option {
+            padding: 8px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .tag-option.highlighted {
+            background: #f5f5f5;
+        }
+
+        .tag-empty {
+            padding: 8px 12px;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .note-image {
+            position: relative;
+            display: inline-block;
+            width: min(var(--image-width), 100%);
+            min-width: 48px;
+            margin: 12px 12px 4px 0;
+            vertical-align: top;
+            user-select: none;
+        }
+
+        .note-image img {
+            display: block;
+            width: 100%;
+            height: auto;
+            min-height: 48px;
+            border-radius: 8px;
+        }
+
+        /* larger than tablet: show images at half size */
+        @media (min-width: 1025px) {
+            .note-image {
+                width: calc(min(var(--image-width), 100%) * 0.5);
+            }
+        }
+
+        .image-delete {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            font-size: 16px;
+            line-height: 24px;
+            cursor: pointer;
+        }
+
+        /* drawn with CSS so the symbol never shows up in note previews */
+        .image-delete::before {
+            content: "×";
+        }
+
+        .image-delete:hover {
+            background: #f44336;
+        }
+
+        .note-editor {
+            min-height: 400px;
+            font-size: 16px;
+            line-height: 1.6;
+            outline: none;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .note-editor[contenteditable]:empty:before {
+            content: attr(data-placeholder);
+            color: #ccc;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-text {
+            font-size: 18px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            margin-bottom: 16px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .modal-btn-primary {
+            background: #00a82d;
+            color: white;
+        }
+
+        .modal-btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .attachment-list {
+            margin: 16px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .attachment-item {
+            padding: 12px;
+            background: #f5f5f5;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .attachment-name {
+            font-size: 14px;
+        }
+
+        .attachment-remove {
+            color: #f44336;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <button class="new-note-btn" onclick="createNewNote()">+ New Note</button>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" placeholder="Search notes..." oninput="searchNotes(this.value)">
+                </div>
+            </div>
+
+            <div class="notebooks-section" id="notebooksSection"></div>
+
+            <div class="notes-list" id="notesList"></div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content" id="mainContent">
+            <div class="empty-state">
+                <div class="empty-state-icon">📝</div>
+                <div class="empty-state-text">Select a note or create a new one</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Notebook Modal -->
+    <div class="modal-overlay" id="notebookModal">
+        <div class="modal">
+            <div class="modal-header">Create New Notebook</div>
+            <input type="text" class="modal-input" id="notebookNameInput" placeholder="Notebook name...">
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" onclick="closeNotebookModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="createNotebook()">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete confirmation -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmMessage">
+            <div class="modal-header" id="confirmMessage" style="white-space: pre-line;"></div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" id="confirmCancel" onclick="closeConfirm()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" id="confirmOk" style="background: #f44336;">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        let notes = [
+            {
+                id: 1,
+                title: 'Welcome to Notes',
+                content: 'This is your first note. Start typing to create amazing content!',
+                tags: ['personal'],
+                notebook: 'personal',
+                created: new Date('2024-01-15'),
+                modified: new Date('2024-01-15'),
+                attachments: []
+            },
+            {
+                id: 2,
+                title: 'Meeting Notes',
+                content: 'Discussed project timeline and deliverables for Q1.',
+                tags: ['work'],
+                notebook: 'work',
+                created: new Date('2024-01-16'),
+                modified: new Date('2024-01-16'),
+                attachments: []
+            }
+        ];
+
+        let notebooks = [
+            { id: 'all', name: 'All Notes', icon: '📝', protected: true },
+            { id: 'personal', name: 'Personal', icon: '👤', protected: false },
+            { id: 'work', name: 'Work', icon: '💼', protected: false }
+        ];
+
+        let currentNoteId = null;
+        let currentNotebook = 'all';
+        let nextNoteId = 3;
+        let searchQuery = '';
+
+        // Initialize app
+        function init() {
+            renderNotebooks();
+            renderNotesList();
+        }
+
+        // Render notebooks section
+        function renderNotebooks() {
+            scheduleSave();
+            const container = document.getElementById('notebooksSection');
+            container.innerHTML = `
+                <div class="section-title">Notebooks</div>
+                ${notebooks.map(notebook => `
+                    <div class="notebook-item ${currentNotebook === notebook.id ? 'active' : ''} ${notebook.protected ? 'protected' : ''}" onclick="filterByNotebook('${notebook.id}')">
+                        <span class="notebook-icon">${notebook.icon}</span>
+                        <span class="notebook-name">${escapeHtml(notebook.name)}</span>
+                        ${!notebook.protected ? `<span class="notebook-delete" onclick="deleteNotebook(event, '${notebook.id}')">×</span>` : ''}
+                    </div>
+                `).join('')}
+                <div class="notebook-item" onclick="openNewNotebookModal()">
+                    <span class="notebook-icon">➕</span>
+                    <span class="notebook-name">New Notebook</span>
+                </div>
+            `;
+        }
+
+        // Create new note
+        function createNewNote() {
+            const newNote = {
+                id: nextNoteId++,
+                title: 'Untitled Note',
+                content: '',
+                tags: [],
+                notebook: currentNotebook === 'all' ? 'personal' : currentNotebook,
+                created: new Date(),
+                modified: new Date(),
+                attachments: []
+            };
+            notes.unshift(newNote);
+            currentNoteId = newNote.id;
+            renderNotesList();
+            renderEditor();
+            
+            // On mobile, slide in the editor
+            if (window.innerWidth <= 768) {
+                document.getElementById('mainContent').classList.add('active');
+            }
+            
+            setTimeout(() => {
+                const titleInput = document.querySelector('.note-title-input');
+                if (titleInput) titleInput.focus();
+            }, 100);
+        }
+
+        // Render notes list
+        function renderNotesList() {
+            scheduleSave();
+            const container = document.getElementById('notesList');
+            const filteredNotes = notes.filter(note => {
+                const matchesNotebook = currentNotebook === 'all' || note.notebook === currentNotebook;
+                const matchesSearch = searchQuery === '' || 
+                    note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    stripHtml(note.content).toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    note.tags.some(id => notebookName(id).toLowerCase().includes(searchQuery.toLowerCase()));
+                return matchesNotebook && matchesSearch;
+            });
+
+            container.innerHTML = filteredNotes.map(note => `
+                <div class="note-item ${currentNoteId === note.id ? 'active' : ''}" onclick="selectNote(${note.id})">
+                    <div class="note-title">${escapeHtml(note.title || 'Untitled')}</div>
+                    <div class="note-preview">${stripHtml(note.content).substring(0, 80)}${stripHtml(note.content).length > 80 ? '...' : ''}</div>
+                    <div class="note-meta">
+                        <span>${formatDate(note.modified)}</span>
+                        ${note.tags.length > 0 ? `<span>🏷️ ${note.tags.length}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Select note
+        function selectNote(id) {
+            currentNoteId = id;
+            renderNotesList();
+            renderEditor();
+            
+            // On mobile, slide in the editor
+            if (window.innerWidth <= 768) {
+                document.getElementById('mainContent').classList.add('active');
+            }
+        }
+
+        // Render editor
+        function renderEditor() {
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) {
+                document.getElementById('mainContent').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <div class="empty-state-text">Select a note or create a new one</div>
+                    </div>
+                `;
+                return;
+            }
+
+            document.getElementById('mainContent').innerHTML = `
+                <button class="back-btn" onclick="closeEditor()">← Back to Notes</button>
+                <div class="editor-toolbar">
+                    <button class="toolbar-btn" onclick="formatText('bold')" title="Bold"><b>B</b></button>
+                    <button class="toolbar-btn" onclick="formatText('italic')" title="Italic"><i>I</i></button>
+                    <button class="toolbar-btn" onclick="formatText('underline')" title="Underline"><u>U</u></button>
+                    <button class="toolbar-btn" onclick="formatText('strikeThrough')" title="Strikethrough"><s>S</s></button>
+                    <div class="toolbar-separator"></div>
+                    <button class="toolbar-btn" onclick="formatText('insertUnorderedList')" title="Bullet List">• List</button>
+                    <button class="toolbar-btn" onclick="formatText('insertOrderedList')" title="Numbered List">1. List</button>
+                    <div class="toolbar-separator"></div>
+                    <button class="toolbar-btn" onclick="insertCheckbox()" title="Checkbox">☑️ Checkbox</button>
+                    <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="chooseImage()" title="Add Image">🖼️ Image</button>
+                    <input type="file" id="imageInput" accept="image/*" multiple hidden onchange="addImages(this)">
+                    <button class="toolbar-btn" onclick="deleteNote()" title="Delete Note" style="margin-left: auto; color: #f44336;">🗑️ Delete</button>
+                </div>
+                <div class="editor-container">
+                    <input type="text" class="note-title-input" value="${escapeHtml(note.title)}" oninput="updateNoteTitle(this.value)" placeholder="Note title...">
+                    
+                    <div class="tag-picker" onfocusout="handleTagBlur(event)">
+                        <div class="tag-control" onclick="document.getElementById('tagSearch').focus()">
+                            <div class="note-tags" id="notePills"></div>
+                            <input type="text" class="tag-search" id="tagSearch" placeholder="Search notebooks to tag..." autocomplete="off"
+                                role="combobox" aria-label="Tag notebooks" aria-controls="tagOptions" aria-expanded="false"
+                                onfocus="openTagOptions()" onclick="openTagOptions()" oninput="tagHighlight = 0; openTagOptions()" onkeydown="handleTagKey(event)">
+                        </div>
+                        <div class="tag-options" id="tagOptions" role="listbox" onmousedown="event.preventDefault()"></div>
+                    </div>
+
+                    ${note.attachments.length > 0 ? `
+                        <div class="attachment-list">
+                            ${note.attachments.map((att, idx) => `
+                                <div class="attachment-item">
+                                    <span class="attachment-name">📎 ${att.name}</span>
+                                    <span class="attachment-remove" onclick="removeAttachment(${idx})">×</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    <div class="note-editor" contenteditable="true" oninput="updateNoteContent()" data-placeholder="Start typing your note...">${note.content}</div>
+                </div>
+            `;
+
+            savedRange = null;
+            renderPills();
+
+            setTimeout(() => {
+                const editor = document.querySelector('.note-editor');
+                if (editor) editor.focus();
+            }, 100);
+        }
+
+        // Close editor on mobile
+        function closeEditor() {
+            document.getElementById('mainContent').classList.remove('active');
+        }
+
+        // Update note title
+        function updateNoteTitle(value) {
+            const note = notes.find(n => n.id === currentNoteId);
+            if (note) {
+                note.title = value;
+                note.modified = new Date();
+                renderNotesList();
+            }
+        }
+
+        // Update note content
+        function updateNoteContent() {
+            const note = notes.find(n => n.id === currentNoteId);
+            const editor = document.querySelector('.note-editor');
+            if (note && editor) {
+                note.content = editor.innerHTML;
+                note.modified = new Date();
+                renderNotesList();
+            }
+        }
+
+        // Format text
+        function formatText(command, value = null) {
+            document.execCommand(command, false, value);
+            document.querySelector('.note-editor').focus();
+        }
+
+        // Insert checkbox
+        function insertCheckbox() {
+            const checkbox = '<input type="checkbox" style="margin-right: 8px;"> ';
+            document.execCommand('insertHTML', false, checkbox);
+        }
+
+        // Notebook tags: only existing notebooks can be chosen
+        let tagHighlight = 0;
+
+        function notebookName(id) {
+            const notebook = notebooks.find(n => n.id === id);
+            return notebook ? notebook.name : '';
+        }
+
+        function renderPills() {
+            const note = notes.find(n => n.id === currentNoteId);
+            const container = document.getElementById('notePills');
+            if (!note || !container) return;
+            container.innerHTML = note.tags.map(id => `
+                <span class="tag">
+                    ${escapeHtml(notebookName(id))}
+                    <button type="button" class="tag-remove" aria-label="Remove ${escapeHtml(notebookName(id))}" onclick="event.stopPropagation(); toggleTag('${id}')">×</button>
+                </span>
+            `).join('');
+        }
+
+        function matchingNotebooks() {
+            const query = document.getElementById('tagSearch').value.trim().toLowerCase();
+            const note = notes.find(n => n.id === currentNoteId);
+            return notebooks.filter(n => !n.protected && !note.tags.includes(n.id) && n.name.toLowerCase().includes(query));
+        }
+
+        function openTagOptions() {
+            const list = document.getElementById('tagOptions');
+            const matches = matchingNotebooks();
+            tagHighlight = Math.max(0, Math.min(tagHighlight, matches.length - 1));
+            list.innerHTML = matches.map((n, i) => `
+                <div class="tag-option ${i === tagHighlight ? 'highlighted' : ''}" role="option" aria-selected="${i === tagHighlight}" onclick="toggleTag('${n.id}'); openTagOptions()">
+                    <span>${escapeHtml(n.name)}</span>
+                </div>
+            `).join('') || `<div class="tag-empty">${document.getElementById('tagSearch').value.trim() ? 'No matching notebook' : 'No more notebooks to add'}</div>`;
+            list.classList.add('open');
+            document.getElementById('tagSearch').setAttribute('aria-expanded', 'true');
+            const active = list.querySelector('.highlighted');
+            if (active) active.scrollIntoView({ block: 'nearest' });
+        }
+
+        function closeTagOptions() {
+            document.getElementById('tagOptions').classList.remove('open');
+            document.getElementById('tagSearch').setAttribute('aria-expanded', 'false');
+        }
+
+        function handleTagBlur(e) {
+            if (!e.currentTarget.contains(e.relatedTarget)) closeTagOptions();
+        }
+
+        function toggleTag(id) {
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+            note.tags = note.tags.includes(id) ? note.tags.filter(t => t !== id) : [...note.tags, id];
+            note.modified = new Date();
+            renderPills();
+            renderNotesList();
+            if (document.getElementById('tagOptions').classList.contains('open')) openTagOptions();
+        }
+
+        function handleTagKey(e) {
+            const matches = matchingNotebooks();
+            const note = notes.find(n => n.id === currentNoteId);
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                tagHighlight += e.key === 'ArrowDown' ? 1 : -1;
+                openTagOptions();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (matches[tagHighlight]) {
+                    toggleTag(matches[tagHighlight].id);
+                    e.target.value = '';
+                    openTagOptions();
+                }
+            } else if (e.key === 'Escape') {
+                closeTagOptions();
+            } else if (e.key === 'Backspace' && !e.target.value && note.tags.length) {
+                toggleTag(note.tags[note.tags.length - 1]);
+            }
+        }
+
+        // Images
+        let savedRange = null;
+
+        function chooseImage() {
+            const editor = document.querySelector('.note-editor');
+            const selection = window.getSelection();
+            savedRange = null;
+            if (selection.rangeCount && editor.contains(selection.anchorNode)) {
+                savedRange = selection.getRangeAt(0).cloneRange();
+            }
+            document.getElementById('imageInput').click();
+        }
+
+        function addImages(input) {
+            const noteId = currentNoteId;
+            const files = [...input.files].filter(f => f.type.startsWith('image/'));
+            input.value = '';
+            Promise.all(files.map(file => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const probe = new Image();
+                    probe.onload = () => resolve({ src: reader.result, name: file.name, width: probe.naturalWidth || 600 });
+                    probe.onerror = reject;
+                    probe.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            }))).then(images => {
+                if (currentNoteId === noteId) images.forEach(insertImage);
+            }).catch(() => alert('Could not read that image. Please try another file.'));
+        }
+
+        function insertImage({ src, name, width }) {
+            const editor = document.querySelector('.note-editor');
+            const wrapper = document.createElement('span');
+            wrapper.className = 'note-image';
+            wrapper.contentEditable = 'false';
+            wrapper.style.setProperty('--image-width', width + 'px');
+
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = name;
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'image-delete';
+            button.title = 'Delete image';
+            button.setAttribute('aria-label', 'Delete image');
+            wrapper.append(img, button);
+
+            let range = savedRange;
+            if (!range || !editor.contains(range.startContainer)) {
+                range = document.createRange();
+                range.selectNodeContents(editor);
+                range.collapse(false);
+            }
+            range.deleteContents();
+            const lineBreak = document.createElement('br');
+            const fragment = document.createDocumentFragment();
+            fragment.append(wrapper, lineBreak);
+            range.insertNode(fragment);
+            range.setStartAfter(lineBreak);
+            range.collapse(true);
+            savedRange = range;
+
+            editor.focus();
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            updateNoteContent();
+        }
+
+        document.getElementById('mainContent').addEventListener('click', (e) => {
+            const button = e.target.closest('.image-delete');
+            if (!button) return;
+            const wrapper = button.closest('.note-image');
+            if (wrapper.nextSibling && wrapper.nextSibling.nodeName === 'BR') wrapper.nextSibling.remove();
+            wrapper.remove();
+            savedRange = null;
+            updateNoteContent();
+        });
+
+        function askToDelete(message, onConfirm) {
+            document.getElementById('confirmMessage').textContent = message;
+            document.getElementById('confirmOk').onclick = () => {
+                closeConfirm();
+                onConfirm();
+            };
+            document.getElementById('confirmModal').classList.add('active');
+            document.getElementById('confirmCancel').focus();
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+
+        // Delete note
+        function deleteNote() {
+            askToDelete('Are you sure you want to delete this note?', () => {
+                notes = notes.filter(n => n.id !== currentNoteId);
+                currentNoteId = null;
+                
+                // On mobile, close the editor
+                if (window.innerWidth <= 768) {
+                    closeEditor();
+                }
+                
+                renderNotesList();
+                renderEditor();
+            });
+        }
+
+        // Remove attachment
+        function removeAttachment(idx) {
+            const note = notes.find(n => n.id === currentNoteId);
+            if (note) {
+                note.attachments.splice(idx, 1);
+                renderEditor();
+            }
+        }
+
+        // Filter by notebook
+        function filterByNotebook(notebook) {
+            currentNotebook = notebook;
+            renderNotebooks();
+            renderNotesList();
+        }
+
+        // Delete notebook
+        function deleteNotebook(event, notebookId) {
+            event.stopPropagation();
+            
+            const notebook = notebooks.find(n => n.id === notebookId);
+            if (!notebook) return;
+            
+            if (notebook.protected) return;
+            
+            const confirmMessage = `Are you sure you want to delete the "${notebook.name}" notebook?`;
+            
+            askToDelete(confirmMessage, () => {
+                // Delete all notes in this notebook
+                notes = notes.filter(n => n.notebook !== notebookId);
+                
+                // Delete the notebook
+                notebooks = notebooks.filter(n => n.id !== notebookId);
+                notes.forEach(n => n.tags = n.tags.filter(t => t !== notebookId));
+                
+                // If currently viewing this notebook, switch to 'all'
+                if (currentNotebook === notebookId) {
+                    currentNotebook = 'all';
+                }
+                if (!notes.some(n => n.id === currentNoteId)) {
+                    currentNoteId = null;
+                }
+                
+                renderNotebooks();
+                renderNotesList();
+                renderEditor();
+            });
+        }
+
+        // Search notes
+        function searchNotes(query) {
+            searchQuery = query;
+            renderNotesList();
+        }
+
+        // Open new notebook modal
+        function openNewNotebookModal() {
+            document.getElementById('notebookModal').classList.add('active');
+            document.getElementById('notebookNameInput').value = '';
+        }
+
+        // Close notebook modal
+        function closeNotebookModal() {
+            document.getElementById('notebookModal').classList.remove('active');
+        }
+
+        // Create notebook
+        function createNotebook() {
+            const input = document.getElementById('notebookNameInput');
+            const name = input.value.trim();
+            if (name) {
+                const newNotebook = {
+                    id: 'notebook-' + Date.now(),
+                    name: name,
+                    icon: '📔',
+                    protected: false
+                };
+                notebooks.push(newNotebook);
+                closeNotebookModal();
+                renderNotebooks();
+            }
+        }
+
+        // Utility functions
+        function formatDate(date) {
+            const now = new Date();
+            const diff = now - date;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            
+            if (days === 0) return 'Today';
+            if (days === 1) return 'Yesterday';
+            if (days < 7) return `${days} days ago`;
+            return date.toLocaleDateString();
+        }
+
+        function stripHtml(html) {
+            return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Saving: notes stay on this device, in IndexedDB (room for images)
+        let db = null;
+        let saveTimer = null;
+
+        function openDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('notes-app', 1);
+                request.onupgradeneeded = () => request.result.createObjectStore('data');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function readSaved() {
+            return new Promise((resolve, reject) => {
+                const request = db.transaction('data').objectStore('data').get('state');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function saveNow() {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+            if (!db) return;
+            const transaction = db.transaction('data', 'readwrite');
+            transaction.onabort = () => alert('Could not save. Your device may be out of storage.');
+            transaction.objectStore('data').put({ notes, notebooks, nextNoteId }, 'state');
+        }
+
+        function scheduleSave() {
+            if (!db) return;
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(saveNow, 300);
+        }
+
+        // Save straight away if the app is closed or put in the background
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' && saveTimer) saveNow();
+        });
+
+        // Remember ticked checkboxes
+        document.getElementById('mainContent').addEventListener('change', (e) => {
+            if (e.target.type === 'checkbox') {
+                e.target.toggleAttribute('checked', e.target.checked);
+                updateNoteContent();
+            }
+        });
+
+        async function start() {
+            try {
+                const database = await openDatabase();
+                db = database;
+                const saved = await readSaved();
+                if (saved) ({ notes, notebooks, nextNoteId } = saved);
+            } catch (error) {
+                db = null; // never overwrite notes that could not be read
+                alert('Saved notes could not be loaded. Changes will not be saved this time.');
+            }
+            init();
+            if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(error => console.warn('Offline mode unavailable', error));
+        }
+
+        start();
+    </script>
+</body>
+</html>
